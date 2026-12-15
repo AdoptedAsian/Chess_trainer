@@ -1,14 +1,19 @@
 import { useCallback, useEffect, useState } from 'react'
+import { CoachGame } from './components/CoachGame'
+import { Drills } from './components/Drills'
 import { GameList } from './components/GameList'
 import { GameViewer } from './components/GameViewer'
 import { loadGames, type Game } from './lib/chesscom'
 
 const USERNAME_KEY = 'chess-trainer:username'
 
+type Tab = 'games' | 'coach' | 'drills'
+
 export default function App() {
   const [username, setUsername] = useState(() => localStorage.getItem(USERNAME_KEY) ?? '')
   const [games, setGames] = useState<Game[] | null>(null)
   const [selected, setSelected] = useState<Game | null>(null)
+  const [tab, setTab] = useState<Tab>('games')
   const [loading, setLoading] = useState(false)
   const [progress, setProgress] = useState('')
   const [error, setError] = useState('')
@@ -41,6 +46,28 @@ export default function App() {
     <main>
       <header className="app-header">
         <h1>Chess Trainer</h1>
+        {games && (
+          <nav className="tabs">
+            {(
+              [
+                ['games', 'Games'],
+                ['coach', 'Play the coach'],
+                ['drills', 'Drills'],
+              ] as [Tab, string][]
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                className={tab === id ? 'tab active' : 'tab'}
+                onClick={() => {
+                  setTab(id)
+                  setSelected(null)
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
+        )}
         <form
           onSubmit={(e) => {
             e.preventDefault()
@@ -62,11 +89,14 @@ export default function App() {
       {progress && <p className="muted">{progress}</p>}
       {error && <p className="error">{error}</p>}
 
-      {selected ? (
-        <GameViewer key={selected.id} game={selected} onClose={() => setSelected(null)} />
-      ) : (
-        games && <GameList games={games} onSelect={setSelected} />
-      )}
+      {games && tab === 'games' &&
+        (selected ? (
+          <GameViewer key={selected.id} game={selected} onClose={() => setSelected(null)} />
+        ) : (
+          <GameList games={games} onSelect={setSelected} />
+        ))}
+      {games && tab === 'coach' && <CoachGame games={games} />}
+      {games && tab === 'drills' && <Drills games={games} />}
 
       {!games && !loading && !error && (
         <p className="muted">Enter your chess.com username to pull in your games.</p>
