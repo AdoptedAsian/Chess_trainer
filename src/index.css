@@ -78,3 +78,41 @@ tr.clickable:hover { background: color-mix(in srgb, var(--accent) 10%, transpare
 .moves li { padding: 0.1rem 0; }
 .move { border: none; background: none; padding: 0.15rem 0.4rem; min-width: 4.5rem; text-align: left; }
 .move.active { background: var(--accent); color: #fff; }
+
+/* ---- Engine review ---- */
+:root { --inaccuracy: #c9a000; --mistake: #e07a1f; --blunder: #d0362b; --best: #3f8a3a; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1rem; }
+.card h3 { font-size: 1rem; margin: 0.25rem 0 0.5rem; }
+.card p { margin: 0.35rem 0; }
+.review-all { margin-top: 1rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.cap { text-transform: capitalize; }
+.side { min-width: 0; }
+
+.board-row { display: flex; gap: 0.5rem; align-items: stretch; }
+.board { flex: 1; min-width: 0; }
+.eval-bar { position: relative; width: 22px; border-radius: 4px; overflow: hidden; background: #403f3c; display: flex; flex-direction: column-reverse; }
+.eval-bar.flipped { flex-direction: column; }
+.eval-white { background: #f2f1ec; transition: height 0.25s ease; }
+
+.progress { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+.progress div { height: 100%; background: var(--accent); transition: width 0.2s; }
+
+.feedback { border-left: 4px solid var(--border); }
+.feedback.best { border-left-color: var(--best); }
+.feedback.inaccuracy { border-left-color: var(--inaccuracy); }
+.feedback.mistake { border-left-color: var(--mistake); }
+.feedback.blunder { border-left-color: var(--blunder); }
+
+table.compact th, table.compact td { padding: 0.3rem 0.5rem; }
+.jump-list { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.chip { padding: 0.25rem 0.55rem; font-size: 0.9rem; border-radius: 999px; }
+.chip.mistake, .move.mistake, .sym.mistake { color: var(--mistake); }
+.chip.blunder, .move.blunder, .sym.blunder { color: var(--blunder); }
+.move.inaccuracy, .sym.inaccuracy { color: var(--inaccuracy); }
+.move { font-weight: 500; }
+.move.active { color: #fff; }
+.sym { font-weight: 600; }
+.good-eval { color: var(--win); font-weight: 600; }
+.bad-eval { color: var(--loss); font-weight: 600; }
+tr.costly td:first-child { border-left: 3px solid var(--loss); }
