@@ -135,3 +135,22 @@ span.move.active { background: var(--accent); color: #fff; }
 .why .line { display: flex; flex-wrap: wrap; gap: 0.15rem; }
 .why .line .move { min-width: 0; }
 .controls button:disabled { cursor: default; }
+
+/* ---- Learn and repertoire ---- */
+h3.group { margin: 1.5rem 0 0.5rem; font-size: 1rem; }
+.lesson-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; }
+.lesson-card { display: flex; flex-direction: column; margin: 0; }
+.lesson-card .row { margin-top: auto; align-items: center; }
+.in-rep { align-self: center; }
+.chapter-tabs { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 1rem; }
+.ideas { margin: 0; padding-left: 1.1rem; }
+.ideas li { margin: 0.35rem 0; }
+.move.has-note { text-decoration: underline dotted; text-underline-offset: 3px; }
+.note { margin-top: 0.5rem; }
+.row.spread { justify-content: space-between; align-items: center; margin: 0.75rem 0 0.4rem; }
+table.lines td { vertical-align: top; }
+table.lines .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; margin-top: 0.2rem; }
+table.lines .actions { white-space: nowrap; text-align: right; }
+td.due { color: var(--accent); font-weight: 600; }
+button.link { border: none; background: none; color: var(--accent); padding: 0 0.3rem; text-decoration: underline; }
+.lesson-block { margin-bottom: 1rem; }

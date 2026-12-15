@@ -3,11 +3,13 @@ import { CoachGame } from './components/CoachGame'
 import { Drills } from './components/Drills'
 import { GameList } from './components/GameList'
 import { GameViewer } from './components/GameViewer'
+import { Learn } from './components/Learn'
+import { Repertoire } from './components/Repertoire'
 import { loadGames, type Game } from './lib/chesscom'
 
 const USERNAME_KEY = 'chess-trainer:username'
 
-type Tab = 'games' | 'coach' | 'drills'
+type Tab = 'games' | 'learn' | 'repertoire' | 'coach' | 'drills'
 
 export default function App() {
   const [username, setUsername] = useState(() => localStorage.getItem(USERNAME_KEY) ?? '')
@@ -51,6 +53,8 @@ export default function App() {
             {(
               [
                 ['games', 'Games'],
+                ['learn', 'Learn'],
+                ['repertoire', 'Repertoire'],
                 ['coach', 'Play the coach'],
                 ['drills', 'Drills'],
               ] as [Tab, string][]
@@ -95,6 +99,8 @@ export default function App() {
         ) : (
           <GameList games={games} onSelect={setSelected} />
         ))}
+      {games && tab === 'learn' && <Learn />}
+      {games && tab === 'repertoire' && <Repertoire games={games} onOpenLearn={() => setTab('learn')} />}
       {games && tab === 'coach' && <CoachGame games={games} />}
       {games && tab === 'drills' && <Drills games={games} />}
 
