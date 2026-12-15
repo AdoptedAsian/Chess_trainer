@@ -21,6 +21,7 @@ export const CHECK_DEPTH = 12
 export interface PositionEval {
   score: Score
   bestUci: string | null
+  pv: string[]
 }
 
 const evalCache = new Map<string, Promise<PositionEval>>()
@@ -31,15 +32,15 @@ export function evaluatePosition(fen: string): Promise<PositionEval> {
   const p = (async () => {
     const chess = new Chess(fen)
     const whiteToMove = chess.turn() === 'w'
-    if (chess.isCheckmate()) return { score: { cp: whiteToMove ? -10000 : 10000, mate: 0 }, bestUci: null }
-    if (chess.isDraw()) return { score: { cp: 0, mate: null }, bestUci: null }
+    if (chess.isCheckmate()) return { score: { cp: whiteToMove ? -10000 : 10000, mate: 0 }, bestUci: null, pv: [] }
+    if (chess.isDraw()) return { score: { cp: 0, mate: null }, bestUci: null, pv: [] }
     const e = await getEngine().evaluate(fen, CHECK_DEPTH)
     const sign = whiteToMove ? 1 : -1
     const score: Score =
       e.mate !== null
         ? { cp: sign * Math.sign(e.mate || -1) * (10000 - Math.abs(e.mate) * 10), mate: sign * e.mate }
         : { cp: sign * (e.cp ?? 0), mate: null }
-    return { score, bestUci: e.bestMove }
+    return { score, bestUci: e.bestMove, pv: e.pv.length ? e.pv : e.bestMove ? [e.bestMove] : [] }
   })()
   evalCache.set(fen, p)
   return p
@@ -65,6 +66,100 @@ export interface MoveCheck {
   /** The opponent's best answer to the move that was played. */
   replyUci: string | null
   replySan: string | null
+  /** Why the move was bad: the line that punishes it, in plain words. Null for good moves. */
+  why: Why | null
+}
+
+export interface LineStep {
+  uci: string
+  san: string
+  label: string // e.g. "7... dxe6"
+  fen: string // position after this move
+}
+
+export interface Why {
+  text: string
+  line: LineStep[]
+}
+
+const VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
+const NAME: Record<string, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }
+
+function listPieces(types: string[]): string {
+  const counts = new Map<string, number>()
+  for (const t of types) counts.set(t, (counts.get(t) ?? 0) + 1)
+  const parts = [...counts.entries()]
+    .sort((a, b) => VALUE[b[0]] - VALUE[a[0]])
+    .map(([t, n]) => (n === 1 ? `a ${NAME[t]}` : `${n} ${NAME[t]}s`))
+  return parts.length <= 1 ? (parts[0] ?? '') : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
+}
+
+function plyLabel(fenBefore: string, san: string): string {
+  const [, turn, , , , moveNo] = fenBefore.split(' ')
+  return turn === 'w' ? `${moveNo}. ${san}` : `${moveNo}... ${san}`
+}
+
+const LINE_PLIES = 6
+
+/**
+ * Plays out the engine's best line after your move and says, in words, what
+ * goes wrong: a checkmate, the material you lose, or just a worse position.
+ */
+export function explain(fenAfter: string, pv: string[], me: Color, before: Score, after: Score): Why {
+  const chess = new Chess(fenAfter)
+  const meShort = me[0]
+  const line: LineStep[] = []
+  const lost: string[] = []
+  const won: string[] = []
+  for (const uci of pv.slice(0, LINE_PLIES)) {
+    const fenBefore = chess.fen()
+    let m
+    try {
+      m = chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] })
+    } catch {
+      break
+    }
+    if (m.captured) (m.color === meShort ? won : lost).push(m.captured)
+    line.push({ uci, san: m.san, label: plyLabel(fenBefore, m.san), fen: chess.fen() })
+    if (chess.isGameOver()) break
+  }
+
+  const sign = me === 'white' ? 1 : -1
+  const reply = line[0]
+  const parts: string[] = []
+  if (reply) {
+    const replyMove = new Chess(fenAfter).move(reply.san)
+    let first = `The coach can answer ${reply.label}`
+    if (replyMove.captured) first += `, taking your ${NAME[replyMove.captured]}`
+    if (replyMove.san.includes('+')) first += replyMove.captured ? ' with check' : ', with check'
+    parts.push(first + '.')
+  }
+
+  const mateForThem = after.mate !== null && after.mate * sign < 0
+  // Cancel out even trades (a queen for a queen) so only the real losses are named.
+  const netLostPieces: string[] = []
+  const netWonPieces: string[] = []
+  for (const t of Object.keys(VALUE)) {
+    const d = lost.filter((x) => x === t).length - won.filter((x) => x === t).length
+    for (let i = 0; i < Math.abs(d); i++) (d > 0 ? netLostPieces : netWonPieces).push(t)
+  }
+  const netLost = lost.reduce((a, t) => a + VALUE[t], 0) - won.reduce((a, t) => a + VALUE[t], 0)
+  if (chess.isCheckmate() && chess.turn() === meShort) {
+    parts.push('That line ends in checkmate.')
+  } else if (mateForThem) {
+    parts.push(`The coach now has a forced checkmate in ${Math.abs(after.mate!)}.`)
+  } else if (netLost >= 1) {
+    parts.push(
+      netWonPieces.length
+        ? `Over the next few moves you lose ${listPieces(netLostPieces)} and only win back ${listPieces(netWonPieces)}.`
+        : `Over the next few moves you end up ${listPieces(netLostPieces)} down.`,
+    )
+  } else {
+    parts.push(
+      `You don't lose material right away, but your position gets worse: the engine's score for you drops from ${scoreFor(before, me)} to ${scoreFor(after, me)}.`,
+    )
+  }
+  return { text: parts.join(' '), line }
 }
 
 /** Grades a move the same way the game review does. */
@@ -76,10 +171,13 @@ export async function checkMove(fenBefore: string, uci: string): Promise<MoveChe
   const [before, after] = await Promise.all([evaluatePosition(fenBefore), evaluatePosition(fenAfter)])
   const sign = mover === 'white' ? 1 : -1
   const loss = Math.max(0, sign * (winChance(before.score.cp) - winChance(after.score.cp)))
+  const classification = classify(loss, uci === before.bestUci)
+  const bad = classification === 'inaccuracy' || classification === 'mistake' || classification === 'blunder'
   return {
     san,
     loss,
-    classification: classify(loss, uci === before.bestUci),
+    classification,
+    why: bad ? explain(fenAfter, after.pv, mover, before.score, after.score) : null,
     before: before.score,
     after: after.score,
     bestUci: before.bestUci,

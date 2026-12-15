@@ -9,6 +9,7 @@ export interface EngineEval {
   mate: number | null // moves to mate; negative means the side to move gets mated
   bestMove: string | null // UCI, e.g. "e2e4"
   depth: number
+  pv: string[] // the engine's expected line, in UCI, starting with bestMove
 }
 
 export type Evaluator = (fen: string, depth: number) => Promise<EngineEval>
@@ -20,10 +21,12 @@ export function parseInfo(line: string): Omit<EngineEval, 'bestMove'> | null {
   const depth = Number(/ depth (\d+)/.exec(line)?.[1] ?? 0)
   const cp = / score cp (-?\d+)/.exec(line)
   const mate = / score mate (-?\d+)/.exec(line)
+  const pv = / pv (.+)$/.exec(line)
   return {
     depth,
     cp: cp ? Number(cp[1]) : null,
     mate: mate ? Number(mate[1]) : null,
+    pv: pv ? pv[1].trim().split(/\s+/) : [],
   }
 }
 
@@ -78,7 +81,7 @@ export class Engine {
   private go(fen: string, args: string): Promise<EngineEval> {
     const run = async (): Promise<EngineEval> => {
       await this.ready
-      let last: Omit<EngineEval, 'bestMove'> = { cp: null, mate: null, depth: 0 }
+      let last: Omit<EngineEval, 'bestMove'> = { cp: null, mate: null, depth: 0, pv: [] }
       this.worker.postMessage(`position fen ${fen}`)
       const bestLine = await this.command(`go ${args}`, (l) => l.startsWith('bestmove'), (l) => {
         const info = parseInfo(l)
