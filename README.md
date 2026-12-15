@@ -15,9 +15,16 @@ A personal chess trainer built from my own chess.com games.
 - **Openings report**: for each opening you play, your score after move 10,
   opening errors per game, and the move where you most often go wrong first.
 
-Reviews are saved in your browser, so each game is only analyzed once.
+- **Play the coach**: a full game against Stockfish at about your level
+  (Easier, ~1300, ~1500 or ~1800), starting from the normal position or from
+  one of your own openings, just before the move where you went wrong. The
+  coach stops you before a blunder, shows the reply that punishes it, and lets
+  you take it back. Hints show the piece to move first, then the move.
+- **Drills**: every mistake and blunder from your reviewed games becomes a
+  "find a better move" puzzle. Missed drills come back right away; solved ones
+  come back after 1, 3, 7, 14 and 30 days.
 
-Coming next: training against a coach.
+Reviews and drill progress are saved in your browser.
 
 ## Credits
 

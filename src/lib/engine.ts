@@ -54,13 +54,33 @@ export class Engine {
     })
   }
 
-  /** Evaluates one position. Calls are queued, so it is safe to call many at once. */
+  /** Evaluates one position at a fixed depth. Calls are queued, so it is safe to call many at once. */
   evaluate(fen: string, depth = 12): Promise<EngineEval> {
+    return this.go(fen, `depth ${depth}`)
+  }
+
+  /** Asks for a move to play, thinking for about `ms` milliseconds. */
+  async playMove(fen: string, ms = 400): Promise<string | null> {
+    return (await this.go(fen, `movetime ${ms}`)).bestMove
+  }
+
+  /** Sets a UCI option, e.g. setOption('UCI_Elo', 1320). Queued like searches. */
+  setOption(name: string, value: string | number | boolean): Promise<void> {
+    const run = async () => {
+      await this.ready
+      this.worker.postMessage(`setoption name ${name} value ${value}`)
+    }
+    const result = this.chain.then(run, run)
+    this.chain = result
+    return result
+  }
+
+  private go(fen: string, args: string): Promise<EngineEval> {
     const run = async (): Promise<EngineEval> => {
       await this.ready
       let last: Omit<EngineEval, 'bestMove'> = { cp: null, mate: null, depth: 0 }
       this.worker.postMessage(`position fen ${fen}`)
-      const bestLine = await this.command(`go depth ${depth}`, (l) => l.startsWith('bestmove'), (l) => {
+      const bestLine = await this.command(`go ${args}`, (l) => l.startsWith('bestmove'), (l) => {
         const info = parseInfo(l)
         if (info) last = info
       })
@@ -83,8 +103,31 @@ export class Engine {
 
 let shared: Engine | null = null
 
-/** One engine for the whole app, started on first use. */
+/** The full-strength engine used for reviews, hints and checking moves. */
 export function getEngine(): Engine {
   shared ??= new Engine()
   return shared
+}
+
+export interface Strength {
+  id: string
+  label: string
+  options: [string, string | number | boolean][]
+}
+
+/** Stockfish can't go below 1320 Elo with UCI_Elo, so "Easier" uses a low Skill Level instead. */
+export const STRENGTHS: Strength[] = [
+  { id: 'easy', label: 'Easier (below 1300)', options: [['UCI_LimitStrength', false], ['Skill Level', 2]] },
+  { id: '1320', label: 'About 1300', options: [['Skill Level', 20], ['UCI_LimitStrength', true], ['UCI_Elo', 1320]] },
+  { id: '1500', label: 'About 1500', options: [['Skill Level', 20], ['UCI_LimitStrength', true], ['UCI_Elo', 1500]] },
+  { id: '1800', label: 'About 1800', options: [['Skill Level', 20], ['UCI_LimitStrength', true], ['UCI_Elo', 1800]] },
+]
+
+let opponent: Engine | null = null
+
+/** A second engine that plays against you at a chosen strength. */
+export async function getOpponent(strength: Strength): Promise<Engine> {
+  opponent ??= new Engine()
+  for (const [name, value] of strength.options) await opponent.setOption(name, value)
+  return opponent
 }
