@@ -154,8 +154,14 @@ export function Drills({ games }: Props) {
                 <p>
                   <strong>Not quite.</strong> {result.check.san} (red arrow) still gives up too much. The best move is <strong>{current.bestSan}</strong> (green arrow).
                 </p>
-                {result.check.replySan && (
-                  <p className="muted small">After {result.check.san}, your opponent would answer {result.check.replySan}.</p>
+                {result.check.why ? (
+                  <p className="small">
+                    <strong>Why:</strong> {result.check.why.text}
+                  </p>
+                ) : (
+                  result.check.replySan && (
+                    <p className="muted small">After {result.check.san}, your opponent would answer {result.check.replySan}.</p>
+                  )
                 )}
               </>
             )}

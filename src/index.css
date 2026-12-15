@@ -131,3 +131,7 @@ tr.costly td:first-child { border-left: 3px solid var(--loss); }
 span.move { display: inline-block; padding: 0.15rem 0.4rem; min-width: 4.5rem; border-radius: 6px; }
 span.move.muted { color: var(--muted); }
 span.move.active { background: var(--accent); color: #fff; }
+.why { margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px solid var(--border); }
+.why .line { display: flex; flex-wrap: wrap; gap: 0.15rem; }
+.why .line .move { min-width: 0; }
+.controls button:disabled { cursor: default; }
