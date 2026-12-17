@@ -12,6 +12,8 @@ import {
   type Score,
 } from '../lib/analysis'
 import type { Game } from '../lib/chesscom'
+import type { Why } from '../lib/coach'
+import { explainReviewMove, type ReviewExplanation } from '../lib/explainBest'
 import { useReview } from '../lib/useReview'
 
 interface Props {
@@ -90,6 +92,30 @@ export function GameViewer({ game, onClose }: Props) {
   }, [moves.length])
 
   const current = ply > 0 ? review?.moves[ply - 1] : undefined
+
+  // "Why" explanations for your own moves, worked out a moment after you stop on one.
+  const [explanations, setExplanations] = useState<Record<number, ReviewExplanation | 'loading' | 'error'>>({})
+  /** Which line is being played out on the board, and how far. */
+  const [previewAt, setPreviewAt] = useState<{ ply: number; which: 'best' | 'played'; step: number } | null>(null)
+  const preview = previewAt?.ply === ply ? previewAt : null
+  const setPreview = (p: Preview) => setPreviewAt(p && { ...p, ply })
+  const mineNow = current && current.color === game.myColor ? current : undefined
+  const explanation = mineNow ? explanations[mineNow.ply] : undefined
+  useEffect(() => {
+    if (!mineNow || explanations[mineNow.ply]) return
+    const m = mineNow
+    const timer = setTimeout(() => {
+      setExplanations((x) => ({ ...x, [m.ply]: 'loading' }))
+      explainReviewMove(fens[m.ply - 1], m).then(
+        (r) => setExplanations((x) => ({ ...x, [m.ply]: r })),
+        () => setExplanations((x) => ({ ...x, [m.ply]: 'error' })),
+      )
+    }, 400)
+    return () => clearTimeout(timer)
+  }, [mineNow, explanations, fens])
+  const previewLine =
+    preview && explanation && typeof explanation === 'object' ? explanation[preview.which]?.line ?? [] : []
+  const previewStep = preview ? previewLine[preview.step] : undefined
   const score = review ? (ply === 0 ? review.moves[0]?.before : review.moves[ply - 1]?.after) : undefined
 
   const myMoves = useMemo(() => review?.moves.filter((m) => m.color === game.myColor) ?? [], [review, game.myColor])
@@ -97,13 +123,15 @@ export function GameViewer({ game, onClose }: Props) {
 
   const squareStyles: Record<string, React.CSSProperties> = {}
   const arrows = []
-  if (ply > 0) {
+  if (previewStep) {
+    arrows.push({ startSquare: previewStep.uci.slice(0, 2), endSquare: previewStep.uci.slice(2, 4), color: 'rgba(40, 110, 200, 0.85)' })
+  } else if (ply > 0) {
     const played = moves[ply - 1]
     const color = current ? CLASS_COLOR[current.classification] : 'rgba(255, 210, 60, 0.45)'
     squareStyles[played.from] = { background: color }
     squareStyles[played.to] = { background: color }
   }
-  if (current?.bestUci && current.classification !== 'best' && current.classification !== 'good') {
+  if (!previewStep && current?.bestUci && current.classification !== 'best' && current.classification !== 'good') {
     arrows.push({ startSquare: current.bestUci.slice(0, 2), endSquare: current.bestUci.slice(2, 4), color: 'rgba(60, 150, 60, 0.85)' })
   }
 
@@ -142,7 +170,7 @@ export function GameViewer({ game, onClose }: Props) {
               <Chessboard
                 options={{
                   id: 'review-board',
-                  position: fens[ply],
+                  position: previewStep?.fen ?? fens[ply],
                   boardOrientation: game.myColor,
                   allowDragging: false,
                   squareStyles,
@@ -182,7 +210,17 @@ export function GameViewer({ game, onClose }: Props) {
             <>
               <div className={`card feedback ${current?.classification ?? ''}`}>
                 {current ? (
-                  <MoveFeedback move={current} mine={current.color === game.myColor} />
+                  <>
+                    <MoveFeedback move={current} mine={current.color === game.myColor} />
+                    {mineNow && (
+                      <Explanation
+                        move={mineNow}
+                        explanation={explanation}
+                        preview={preview}
+                        setPreview={setPreview}
+                      />
+                    )}
+                  </>
                 ) : (
                   <p className="muted">Step through the game, or jump to one of your mistakes below.</p>
                 )}
@@ -289,5 +327,96 @@ function MoveFeedback({ move, mine }: { move: MoveReview; mine: boolean }) {
         </p>
       )}
     </>
+  )
+}
+
+type Preview = { which: 'best' | 'played'; step: number } | null
+
+function Explanation({
+  move,
+  explanation,
+  preview,
+  setPreview,
+}: {
+  move: MoveReview
+  explanation: ReviewExplanation | 'loading' | 'error' | undefined
+  preview: Preview
+  setPreview: (p: Preview) => void
+}) {
+  if (explanation === 'error') return <p className="muted small">Couldn't work out an explanation for this move.</p>
+  if (!explanation || explanation === 'loading') return <p className="muted small">Working out why…</p>
+  const playedBest = move.classification === 'best'
+  return (
+    <>
+      {explanation.best && (
+        <WhyBlock
+          title={playedBest ? `Why ${move.san} is best:` : `Why ${move.bestSan ?? 'the engine move'} is best:`}
+          why={explanation.best}
+          which="best"
+          preview={preview}
+          setPreview={setPreview}
+        />
+      )}
+      {explanation.played && (
+        <WhyBlock
+          title={`What's wrong with ${move.san}:`}
+          why={explanation.played}
+          which="played"
+          preview={preview}
+          setPreview={setPreview}
+          startsAfterMove
+        />
+      )}
+    </>
+  )
+}
+
+function WhyBlock({
+  title,
+  why,
+  which,
+  preview,
+  setPreview,
+  startsAfterMove,
+}: {
+  title: string
+  why: Why
+  which: 'best' | 'played'
+  preview: Preview
+  setPreview: (p: Preview) => void
+  startsAfterMove?: boolean
+}) {
+  const step = preview?.which === which ? preview.step : null
+  const line = why.line
+  return (
+    <div className="why">
+      <p>
+        <strong>{title}</strong> {why.text}
+      </p>
+      {line.length > 0 && (
+        <>
+          <p className="line">
+            {startsAfterMove && <span className="muted small">After your move: </span>}
+            {line.map((s, i) => (
+              <button key={i} className={`move ${step === i ? 'active' : ''}`} onClick={() => setPreview({ which, step: i })}>
+                {s.label}
+              </button>
+            ))}
+          </p>
+          <div className="row">
+            <button onClick={() => setPreview({ which, step: Math.max(0, (step ?? 1) - 1) })} disabled={step === null || step === 0}>
+              ◀
+            </button>
+            <button
+              onClick={() => setPreview({ which, step: step === null ? 0 : Math.min(line.length - 1, step + 1) })}
+              disabled={step === line.length - 1}
+            >
+              {step === null ? 'Play out the line ▶' : '▶'}
+            </button>
+            {step !== null && <button onClick={() => setPreview(null)}>Back to the game</button>}
+          </div>
+        </>
+      )}
+    </div>
   )
 }
