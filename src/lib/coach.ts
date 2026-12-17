@@ -82,10 +82,10 @@ export interface Why {
   line: LineStep[]
 }
 
-const VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
-const NAME: Record<string, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }
+export const VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
+export const NAME: Record<string, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }
 
-function listPieces(types: string[]): string {
+export function listPieces(types: string[]): string {
   const counts = new Map<string, number>()
   for (const t of types) counts.set(t, (counts.get(t) ?? 0) + 1)
   const parts = [...counts.entries()]
@@ -94,24 +94,36 @@ function listPieces(types: string[]): string {
   return parts.length <= 1 ? (parts[0] ?? '') : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
 }
 
-function plyLabel(fenBefore: string, san: string): string {
+export function plyLabel(fenBefore: string, san: string): string {
   const [, turn, , , , moveNo] = fenBefore.split(' ')
   return turn === 'w' ? `${moveNo}. ${san}` : `${moveNo}... ${san}`
 }
 
-const LINE_PLIES = 6
+export const LINE_PLIES = 6
 
 /**
  * Plays out the engine's best line after your move and says, in words, what
  * goes wrong: a checkmate, the material you lose, or just a worse position.
  */
-export function explain(fenAfter: string, pv: string[], me: Color, before: Score, after: Score): Why {
+export function explain(
+  fenAfter: string,
+  pv: string[],
+  me: Color,
+  before: Score,
+  after: Score,
+  opponent = 'The coach',
+  /** Set when a better move would have won material or mated, so "nothing lost" is not the whole story. */
+  missedWin = false,
+): Why {
   const chess = new Chess(fenAfter)
   const meShort = me[0]
   const line: LineStep[] = []
   const lost: string[] = []
   const won: string[] = []
-  for (const uci of pv.slice(0, LINE_PLIES)) {
+  for (const uci of pv) {
+    // Play at least LINE_PLIES, then finish any trade that is still going on.
+    const last = line[line.length - 1]
+    if (line.length >= LINE_PLIES && !(last && last.san.includes('x') && line.length < LINE_PLIES + 4)) break
     const fenBefore = chess.fen()
     let m
     try {
@@ -129,7 +141,7 @@ export function explain(fenAfter: string, pv: string[], me: Color, before: Score
   const parts: string[] = []
   if (reply) {
     const replyMove = new Chess(fenAfter).move(reply.san)
-    let first = `The coach can answer ${reply.label}`
+    let first = `${opponent} can answer ${reply.label}`
     if (replyMove.captured) first += `, taking your ${NAME[replyMove.captured]}`
     if (replyMove.san.includes('+')) first += replyMove.captured ? ' with check' : ', with check'
     parts.push(first + '.')
@@ -147,7 +159,7 @@ export function explain(fenAfter: string, pv: string[], me: Color, before: Score
   if (chess.isCheckmate() && chess.turn() === meShort) {
     parts.push('That line ends in checkmate.')
   } else if (mateForThem) {
-    parts.push(`The coach now has a forced checkmate in ${Math.abs(after.mate!)}.`)
+    parts.push(`${opponent} now has a forced checkmate in ${Math.abs(after.mate!)}.`)
   } else if (netLost >= 1) {
     parts.push(
       netWonPieces.length
@@ -156,7 +168,9 @@ export function explain(fenAfter: string, pv: string[], me: Color, before: Score
     )
   } else {
     parts.push(
-      `You don't lose material right away, but your position gets worse: the engine's score for you drops from ${scoreFor(before, me)} to ${scoreFor(after, me)}.`,
+      missedWin
+        ? `You don't lose material, but you miss the chance the better move gives you: the engine's score for you drops from ${scoreFor(before, me)} to ${scoreFor(after, me)}.`
+        : `You don't lose material right away, but your position gets worse: the engine's score for you drops from ${scoreFor(before, me)} to ${scoreFor(after, me)}.`,
     )
   }
   return { text: parts.join(' '), line }
