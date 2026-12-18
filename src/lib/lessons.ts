@@ -65,6 +65,95 @@ export const LESSONS: Lesson[] = [
     ],
   },
   {
+    id: 'queens-gambit',
+    title: "Queen's Gambit",
+    color: 'white',
+    against: 'As White',
+    summary:
+      'A step up from the London: 1.d4 d5 2.c4 puts direct pressure on Black\'s center. Covers what to do when Black takes the pawn, defends it, or counterattacks.',
+    ideas: [
+      '2.c4 offers a pawn to pull Black\'s d-pawn out of the center. It isn\'t a real gambit: you almost always win the pawn back.',
+      'Develop with Nc3, Nf3, a bishop to g5 or f4, e3, Bd3 and castle.',
+      'If Black takes on c4, don\'t chase the pawn. Play e3 and Bxc4, and you are ahead in development.',
+      'If Black tries to hold the c4 pawn with ...b5, a4 breaks it up.',
+      'In the Exchange Variation the plan is the "minority attack": Rb1, b4 and b5 to leave Black with a weak pawn on c6.',
+    ],
+    lines: [
+      {
+        id: 'qg-accepted',
+        name: "Queen's Gambit Accepted (2...dxc4)",
+        text: `1. d4 d5 2. c4 {Offer the c-pawn to pull Black's d-pawn away from the center.} dxc4 {Black takes. This is the Queen's Gambit Accepted.}
+3. e3 {Open the f1 bishop's path. It will take back on c4.} Nf6 4. Bxc4 {Pawn won back, with a bishop already developed.} e6
+5. Nf3 c5 6. O-O a6 7. a4 {Stop ...b5, which would chase your bishop and grab space. Next comes Nc3 and Qe2.}`,
+      },
+      {
+        id: 'qg-accepted-b5',
+        name: 'When Black holds the pawn with ...b5',
+        text: `1. d4 d5 2. c4 dxc4 3. e3 b5? {Black tries to keep the extra pawn.} 4. a4 {Hit the pawn that defends c4.} c6
+5. axb5 cxb5 6. Qf3 {The queen attacks the a8 rook down the long diagonal. If ...Nc6, Qxc6 wins the knight. Black has to give material back.}`,
+      },
+      {
+        id: 'qg-exchange',
+        name: 'Exchange Variation and the minority attack',
+        text: `1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. cxd5 {The Exchange Variation. You fix the pawn structure now, so the plan is always the same.} exd5
+5. Bg5 {Pin the knight to the queen.} Be7 6. e3 O-O 7. Bd3 {Aim at Black's kingside.} c6
+8. Qc2 {Queen and bishop line up on h7, and together they stop ...Bf5.} Nbd7 9. Nf3 Re8 10. O-O Nf8
+11. Rab1 {The minority attack: next b4 and b5, to swap off Black's c6 pawn and leave weaknesses behind.}`,
+      },
+      {
+        id: 'qg-slav',
+        name: 'Slav Defense (2...c6)',
+        text: `1. d4 d5 2. c4 c6 {The Slav. Black guards d5 with the c-pawn, so the c8 bishop isn't shut in.} 3. Nf3 Nf6
+4. e3 {Quiet and safe. Now if Black takes on c4, your bishop takes back.} Bf5 {Black brings the bishop out before ...e6.}
+5. Nc3 e6 6. Nh4 {Go after that bishop.} Bg6 7. Nxg6 hxg6
+{You have the two bishops, a small edge that lasts. Continue with Bd3 and castling.}`,
+      },
+      {
+        id: 'qg-albin',
+        name: 'Albin Countergambit (2...e5)',
+        text: `1. d4 d5 2. c4 e5 {The Albin Countergambit. Black gives a pawn for fast play.} 3. dxe5 d4 {This pawn cramps you.}
+4. Nf3 {Develop. Never 4.e3? here: 4...Bb4+ 5.Bd2 dxe3! and if 6.Bxb4?? exf2+ 7.Ke2 fxg1=N+! wins for Black.} Nc6
+5. g3 {Your bishop goes to g2, aiming at Black's queenside.} Be6 6. Nbd2 Qd7 7. Bg2 {You are a pawn up with a safe position. Castle next.}`,
+      },
+    ],
+  },
+  {
+    id: 'd4-surprises',
+    title: 'Tricky replies to 1.d4',
+    color: 'white',
+    against: 'As White',
+    summary:
+      'What to do when Black doesn\'t answer 1.d4 with ...d5 or ...Nf6. Covers the Englund Gambit trap, the Dutch, and 1...c5.',
+    ideas: [
+      'Odd replies often hide a trap. Develop simply, and don\'t grab with your queen early.',
+      'Against the Englund (1...e5), take the pawn, then play Nc3, not Bf4, to avoid the ...Qb4+ trap.',
+      'Against the Dutch (1...f5), Black\'s king is a little loose. Your London setup with Bd3 aims right at it.',
+      'Against 1...c5, push past with d5. Your extra space is the advantage.',
+    ],
+    lines: [
+      {
+        id: 'd4-englund',
+        name: 'Englund Gambit (1...e5)',
+        text: `1. d4 e5 {The Englund Gambit. It's a dubious gambit, but it hides a trap.} 2. dxe5 Nc6 3. Nf3 Qe7 {Black plans ...Qb4+ to hit b2.}
+4. Nc3 {Simple and safe. The natural 4.Bf4? walks into 4...Qb4+ 5.Bd2 Qxb2 6.Bc3? Bb4!, which can end in ...Qc1 mate.} Nxe5
+5. e4 {You are ahead in development with a big center.}`,
+      },
+      {
+        id: 'd4-dutch',
+        name: 'Dutch Defense (1...f5)',
+        text: `1. d4 f5 {The Dutch. Black grabs e4 and plans a kingside attack.} 2. Nf3 Nf6 3. Bf4 {Your London setup works fine here.} e6
+4. e3 Be7 5. Bd3 {Point the bishop at Black's king. ...f5 loosened the squares around it.} O-O
+6. Nbd2 {Next c3, castle and Qe2. Later, h3 and g4 can break open the f5 pawn.}`,
+      },
+      {
+        id: 'd4-benoni',
+        name: 'When Black plays 1...c5',
+        text: `1. d4 c5 {Black hits d4 at once.} 2. d5 {Push past. The pawn on d5 gives you space and cramps Black.} e5 3. e4 d6
+4. Nc3 {The center is locked. Develop with Nf3, Be2 and castle, and use your space for an attack.}`,
+      },
+    ],
+  },
+  {
     id: 'qgd',
     title: "Queen's Gambit Declined",
     color: 'black',
@@ -154,6 +243,83 @@ Nxd5! {Take anyway! If White takes your queen...} 7. Bxd8 Bb4+ {...this check wi
         text: `1. e4 e5 2. Nf3 Nc6 3. d4 exd4 {Take the pawn. Holding e5 is not possible anyway.} 4. Nxd4 Bc5
 {Develop with pressure on the d4 knight.} 5. Be3 Qf6 {Add your queen to the attack on d4.} 6. c3 Nge7
 {This knight goes to e7 so your queen keeps the f6 square. Next you castle.}`,
+      },
+    ],
+  },
+  {
+    id: 'e5-gambits',
+    title: '1...e5: Gambits and sidelines',
+    color: 'black',
+    against: 'As Black against 1.e4',
+    summary:
+      'Gambits are common at your level, and they win games against players who don\'t know them. This lesson covers the King\'s Gambit, Evans Gambit, Vienna and Danish.',
+    ideas: [
+      'Take the pawn when it\'s safe, then catch up in development. Don\'t try to keep every pawn.',
+      '...d5 is the key freeing move against most 1.e4 e5 gambits. It often gives a pawn back to stop the attack.',
+      'Watch f7 and get your king castled quickly.',
+      'If you\'re still a pawn up once you\'ve developed and castled, the gambit has failed.',
+    ],
+    lines: [
+      {
+        id: 'e5-kings-gambit',
+        name: "King's Gambit (2.f4)",
+        text: `1. e4 e5 2. f4 {The King's Gambit. White gives a pawn to open the f-file.} exf4 {Take it.} 3. Nf3 d5
+{Free your pieces right away. This is the simplest answer.} 4. exd5 Nf6 5. Bc4 Nxd5 6. O-O Be7
+{Develop and castle next. You're still a pawn up.}`,
+      },
+      {
+        id: 'e5-evans',
+        name: 'Evans Gambit (4.b4)',
+        text: `1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. b4 {The Evans Gambit. White gives a pawn to gain time with c3 and d4.} Bxb4 {Take it.}
+5. c3 Ba5 {Keep the bishop. Once d2 moves, it pins the c3 pawn to White's king.} 6. d4 d6 {Hold e5 solidly. Next comes ...Bb6, and you keep the extra pawn.}`,
+      },
+      {
+        id: 'e5-vienna',
+        name: 'Vienna Gambit (2.Nc3 and 3.f4)',
+        text: `1. e4 e5 2. Nc3 Nf6 3. f4 d5 {Hit back in the center instead of taking on f4.} 4. fxe5 Nxe4 {Your knight is strong on e4.}
+5. Nf3 Be7 6. d4 O-O 7. Bd3 f5 {Support the e4 knight. Next comes ...c5 or ...Nc6.}`,
+      },
+      {
+        id: 'e5-danish',
+        name: 'Danish Gambit (3.c3)',
+        text: `1. e4 e5 2. d4 exd4 3. c3 {The Danish Gambit. White offers more pawns for a fast attack.} d5
+{Don't grab more pawns. Hit the center and free your pieces.} 4. exd5 Qxd5 5. cxd4 Nc6 {Attack d4 and develop.}
+6. Nf3 Bg4 {Pin the knight and pile up on d4.}`,
+      },
+    ],
+  },
+  {
+    id: 'flank',
+    title: 'Answering 1.c4 and 1.Nf3',
+    color: 'black',
+    against: 'As Black against 1.c4 and 1.Nf3',
+    summary:
+      'Simple setups against the English Opening and the Reti, two first moves that often confuse players who only prepared for 1.e4 and 1.d4.',
+    ideas: [
+      'Against 1.Nf3, play 1...d5. If White plays d4 and c4 later, you\'re in your Queen\'s Gambit Declined.',
+      'Against 1.c4, play 1...e5: a Sicilian with colors reversed. Take the center and develop.',
+      'When White fianchettoes (g3 and Bg2), that bishop aims down the long diagonal. Keep your center pawns solid so it hits nothing.',
+      'After ...e6 and ...d5, castle first, then grab space with ...c5.',
+    ],
+    lines: [
+      {
+        id: 'flank-english',
+        name: 'English Opening (1.c4)',
+        text: `1. c4 e5 {Take central space. This is a Sicilian with colors reversed.} 2. Nc3 Nf6 3. Nf3 Nc6 {Defend e5 and develop.}
+4. g3 d5 {Strike in the center while you can.} 5. cxd5 Nxd5 6. Bg2 Nb6 {The knight was attacked by Nc3, and the g2 bishop joins in as soon as the f3 knight moves. Step back to b6.}
+7. O-O Be7 8. d3 O-O {Solid. Next ...Be6 and ...f6 or ...f5 to keep e5 strong.}`,
+      },
+      {
+        id: 'flank-kia',
+        name: '1.Nf3 with g3 (King\'s Indian Attack)',
+        text: `1. Nf3 d5 {Claim the center.} 2. g3 Nf6 3. Bg2 e6 4. O-O Be7 5. d3 O-O 6. Nbd2 c5
+{Grab queenside space. White's play is on the kingside with e4 and e5.} 7. e4 Nc6 {Develop, and if White pushes e5, your knight goes to d7 and you play ...b5.}`,
+      },
+      {
+        id: 'flank-reti',
+        name: 'Reti (1.Nf3 and 2.c4)',
+        text: `1. Nf3 d5 2. c4 {The Reti. White attacks d5 from the side.} e6 {Keep d5 protected, as in the QGD.} 3. g3 Nf6 4. Bg2 Be7
+5. O-O O-O 6. b3 c5 {Take space. Then ...Nc6, and ...b6 with ...Bb7 to match White's bishop.}`,
       },
     ],
   },
